@@ -15,7 +15,7 @@ The **PipelineStatus** component is a molecule that visualizes the execution pro
 
 ## Exported Helper Functions
 
-- `getFriendlyStepLabel(step?: string): string`: Translates internal pipeline keys to friendly labels (e.g. "BUILD_KNOWLEDGE_BASE" -> "Build Knowledge Base Graph").
+- `getFriendlyStepLabel(step?: string): string`: Translates internal pipeline keys to friendly labels (e.g. `"BUILD_KNOWLEDGE_BASE"` -> `"Build Knowledge Base Graph"`, `"CONFIGURE_KNOWLEDGE_BASE"` -> `"Configure Knowledge Base"`, `"UPDATE_BIOLOGICAL_OBJECTS"` -> `"Verify Biological Roles"`).
 
 ## Component Properties (Props)
 

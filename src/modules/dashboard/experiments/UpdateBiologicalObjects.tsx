@@ -68,7 +68,7 @@ export const UpdateBiologicalObjects = () => {
   const [experimentName, setExperimentName] = useState<string>("Experiment Execution");
   const [initialObjects, setInitialObjects] = useState<EditableBiologicalObject[]>([]);
   const [objects, setObjects] = useState<EditableBiologicalObject[]>([]);
-  const [restrictionLevel, setRestrictionLevel] = useState<RestrictionLevel>("VERY_RESTRICTED");
+  const [restrictionLevel, setRestrictionLevel] = useState<RestrictionLevel>("RESTRICTED");
 
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
@@ -101,9 +101,9 @@ export const UpdateBiologicalObjects = () => {
     try {
       setLoading(true);
 
-      const [pipeData, inferenceConfigData, bioObjectsData] = await Promise.allSettled([
+      const [pipeData, kbConfigData, bioObjectsData] = await Promise.allSettled([
         experimentService.getPipelineById(id),
-        experimentService.getInferenceByPipelineId(id),
+        experimentService.getKbConfigByPipelineId(id),
         experimentService.getBiologicalObjects(id),
       ]);
 
@@ -111,16 +111,16 @@ export const UpdateBiologicalObjects = () => {
         setExperimentName(pipeData.value.name);
       }
 
-      if (inferenceConfigData.status === "fulfilled" && inferenceConfigData.value) {
-        setRestrictionLevel(inferenceConfigData.value.restrictionLevel || "VERY_RESTRICTED");
+      if (kbConfigData.status === "fulfilled" && kbConfigData.value) {
+        setRestrictionLevel(kbConfigData.value.restrictionLevel || "RESTRICTED");
       }
 
       if (bioObjectsData.status === "fulfilled" && bioObjectsData.value) {
         const items = bioObjectsData.value;
-        // Prioritize entities with no roles at the start
+        // Prioritize entities with no confirmed roles at the start
         const sortedItems = [...items].sort((a, b) => {
-          const aRoles = a.roles || [];
-          const bRoles = b.roles || [];
+          const aRoles = a.confirmedRoles || a.roles || [];
+          const bRoles = b.confirmedRoles || b.roles || [];
           const aNoRoles = aRoles.length === 0 ? 1 : 0;
           const bNoRoles = bRoles.length === 0 ? 1 : 0;
           if (aNoRoles !== bNoRoles) {
@@ -129,14 +129,22 @@ export const UpdateBiologicalObjects = () => {
           return (a.symbol || a.name || "").localeCompare(b.symbol || b.name || "");
         });
 
-        const normalizedItems = sortedItems.map((item, idx) => ({
-          ...item,
-          roles: Array.isArray(item.roles) ? [...item.roles] : [],
-          biotypes: Array.isArray(item.biotypes) ? [...item.biotypes] : [],
-          meshRoles: Array.isArray(item.meshRoles) ? [...item.meshRoles] : [],
-          synonyms: Array.isArray(item.synonyms) ? [...item.synonyms] : item.alternativeIds || [],
-          id: `${item.symbol || item.name}-${idx}`,
-        }));
+        const normalizedItems = sortedItems.map((item, idx) => {
+          const confirmed = Array.isArray(item.confirmedRoles)
+            ? [...item.confirmedRoles]
+            : Array.isArray(item.roles)
+              ? [...item.roles]
+              : [];
+          return {
+            ...item,
+            confirmedRoles: confirmed,
+            roles: [...confirmed],
+            biotypes: Array.isArray(item.biotypes) ? [...item.biotypes] : [],
+            meshRoles: Array.isArray(item.meshRoles) ? [...item.meshRoles] : [],
+            synonyms: Array.isArray(item.synonyms) ? [...item.synonyms] : item.alternativeIds || [],
+            id: `${item.symbol || item.name}-${idx}`,
+          };
+        });
 
         const initialNormalized: EditableBiologicalObject[] = normalizedItems.map((item) => ({
           ...item,
@@ -213,6 +221,7 @@ export const UpdateBiologicalObjects = () => {
 
         return {
           ...obj,
+          confirmedRoles: updatedRoles,
           roles: updatedRoles,
           isModified,
         };
@@ -241,6 +250,7 @@ export const UpdateBiologicalObjects = () => {
 
         return {
           ...obj,
+          confirmedRoles: updatedRoles,
           roles: updatedRoles,
           isModified,
         };
@@ -258,7 +268,8 @@ export const UpdateBiologicalObjects = () => {
 
         return {
           ...obj,
-          roles: Array.isArray(initial.roles) ? [...initial.roles] : [],
+          confirmedRoles: Array.isArray(initial.confirmedRoles) ? [...initial.confirmedRoles] : [],
+          roles: Array.isArray(initial.confirmedRoles) ? [...initial.confirmedRoles] : [],
           isModified: false,
         };
       })
@@ -270,7 +281,8 @@ export const UpdateBiologicalObjects = () => {
     setObjects(
       initialObjects.map((item) => ({
         ...item,
-        roles: Array.isArray(item.roles) ? [...item.roles] : [],
+        confirmedRoles: Array.isArray(item.confirmedRoles) ? [...item.confirmedRoles] : [],
+        roles: Array.isArray(item.confirmedRoles) ? [...item.confirmedRoles] : [],
         isModified: false,
       }))
     );
@@ -295,7 +307,7 @@ export const UpdateBiologicalObjects = () => {
       // Build the roles dictionary via experimentAdapter
       const rolesMap = toSaveBiologicalRolesPayload(objects);
 
-      const response = await experimentService.saveBiologicalObjectsRoles(pipeId, rolesMap);
+      const response = await experimentService.updateBiologicalObjects(pipeId, rolesMap);
 
       if (!response.ok) {
         throw new Error(`Failed to save biological objects roles: ${response.statusText}`);
@@ -405,7 +417,7 @@ export const UpdateBiologicalObjects = () => {
         networkId={networkId}
         experimentId={experimentId}
         experimentName={experimentName}
-        stepTitle="Update Object Roles"
+        stepTitle="Verify Biological Roles"
         stepDescription="Review and curate biological roles and biotypes resulting from the restriction criteria before completing this step."
         icon={Dna}
         extraBadges={

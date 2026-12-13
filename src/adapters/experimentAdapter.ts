@@ -23,6 +23,7 @@ import type {
   InferenceResponseDto,
   BiologicalObjectItemDto,
   AlignedResultResponseDto,
+  KbConfigResponseDto,
 } from "@/services/models/Experiment";
 import type {
   Experiment,
@@ -31,7 +32,7 @@ import type {
   InferenceRolesDomain,
   BiologicalObjectItem,
   AlignedObjectItem,
-  RestrictionLevel,
+  KbConfig,
 } from "@/domain/models/Experiment";
 
 /**
@@ -73,14 +74,32 @@ export function toExperimentDomain(dto: ExperimentDto): Experiment {
   };
 }
 
+export function toKbConfigDomain(dto: KbConfigResponseDto): KbConfig {
+  const validLevels = ["RESTRICTED", "VERY_RESTRICTED", "UNRESTRICTED"] as const;
+  const level = validLevels.includes(dto.restrictionLevel as (typeof validLevels)[number])
+    ? dto.restrictionLevel
+    : "RESTRICTED";
+  return {
+    pipelineId: dto.pipelineId,
+    restrictionLevel: level,
+  };
+}
+
 export function toBiologicalObjectDomain(dto: BiologicalObjectItemDto): BiologicalObjectItem {
+  const meshRoles = [...(dto.meshRoles || [])];
+  const confirmedRoles = Array.isArray(dto.confirmedRoles)
+    ? [...dto.confirmedRoles]
+    : Array.isArray(dto.roles)
+      ? [...dto.roles]
+      : [];
   return {
     name: dto.name,
     symbol: dto.symbol,
     synonyms: dto.synonyms ? [...dto.synonyms] : undefined,
     biotypes: [...(dto.biotypes || [])],
-    meshRoles: [...(dto.meshRoles || [])],
-    roles: [...(dto.roles || [])],
+    meshRoles,
+    confirmedRoles,
+    roles: [...confirmedRoles],
     alternativeIds: dto.alternativeIds ? [...dto.alternativeIds] : undefined,
     description: dto.description,
   };
@@ -183,7 +202,12 @@ export function toSaveBiologicalRolesPayload(
   objects.forEach((obj) => {
     const key = obj.symbol || obj.name;
     if (key) {
-      rolesMap[key] = Array.isArray(obj.roles) ? [...obj.roles] : [];
+      const confirmed = Array.isArray(obj.confirmedRoles)
+        ? obj.confirmedRoles
+        : Array.isArray(obj.roles)
+          ? obj.roles
+          : [];
+      rolesMap[key] = [...confirmed];
     }
   });
   return rolesMap;
@@ -196,7 +220,6 @@ export function toSaveAlignedObjectsPayload(
 }
 
 export interface InferenceConfigPayload {
-  restrictionLevel: RestrictionLevel;
   summarizeKb?: boolean;
   maxDepth?: number;
   startFirstRoles?: string[];
@@ -208,7 +231,6 @@ export interface InferenceConfigPayload {
 }
 
 export function toInferenceConfigPayload(config: {
-  restrictionLevel: RestrictionLevel;
   summarizeKb?: boolean;
   maxDepth?: number;
   startFirstRoles?: string[];
@@ -219,7 +241,6 @@ export function toInferenceConfigPayload(config: {
   endSecondRoles?: string[];
 }): InferenceConfigPayload {
   return {
-    restrictionLevel: config.restrictionLevel,
     summarizeKb: config.summarizeKb ?? true,
     maxDepth: config.maxDepth ?? 10,
     startFirstRoles: config.startFirstRoles ?? ["LIGAND"],
@@ -234,6 +255,7 @@ export function toInferenceConfigPayload(config: {
 export const experimentAdapter = {
   toPipelineStatus,
   toExperimentDomain,
+  toKbConfigDomain,
   toBiologicalObjectDomain,
   toAlignedObjectDomain,
   toInferenceRolesDomain,

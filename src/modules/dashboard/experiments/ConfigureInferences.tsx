@@ -31,13 +31,10 @@ import {
   CheckCircle2,
   X,
   Loader2,
-  Shield,
-  ShieldAlert,
-  SlidersHorizontal,
   Check,
   Sparkles,
   Lock,
-  Edit3,
+  Dna,
   Layers,
   GitBranch,
   Target,
@@ -50,13 +47,11 @@ import { Badge } from "@/components/atoms/Badge";
 import { Input } from "@/components/atoms/Input";
 import { experimentService } from "@/services/experimentService";
 import { toInferenceConfigPayload } from "@/adapters/experimentAdapter";
-import type {
-  ExperimentExecution,
-  RestrictionLevel,
-} from "@/domain/models/Experiment";
+import type { ExperimentExecution } from "@/domain/models/Experiment";
 import { SuccessModal } from "@/components/molecules/SuccessModal";
 import { ErrorModal } from "@/components/molecules/ErrorModal";
 import { CATEGORIES_LIST, CATEGORY_STYLES } from "@/config/biologicalCategories";
+import { cn } from "@/lib/utils";
 
 export default function ConfigureInferences() {
   const { networkId, experimentId } = useParams<{ networkId: string; experimentId: string }>();
@@ -70,7 +65,6 @@ export default function ConfigureInferences() {
     resolver: zodResolver(inferenceConfigSchema) as unknown as Resolver<InferenceConfigFormValues>,
     mode: "onTouched",
     defaultValues: {
-      restrictionLevel: "RESTRICTED",
       summarizeKb: true,
       maxDepth: 10,
       startFirstRoles: ["LIGAND"],
@@ -82,7 +76,6 @@ export default function ConfigureInferences() {
     },
   });
 
-  const restrictionLevel = useWatch({ control: form.control, name: "restrictionLevel" }) as RestrictionLevel;
   const summarizeKb = useWatch({ control: form.control, name: "summarizeKb" });
   const maxDepth = useWatch({ control: form.control, name: "maxDepth" }) ?? 10;
   const startFirstRoles = useWatch({ control: form.control, name: "startFirstRoles" }) || [];
@@ -92,9 +85,6 @@ export default function ConfigureInferences() {
   const endFirstRoles = useWatch({ control: form.control, name: "endFirstRoles" }) || [];
   const endSecondRoles = useWatch({ control: form.control, name: "endSecondRoles" }) || [];
 
-  const setRestrictionLevel = (level: RestrictionLevel) => {
-    form.setValue("restrictionLevel", level as "RESTRICTED" | "VERY_RESTRICTED", { shouldValidate: true });
-  };
   const setMaxDepth = (depth: number) => {
     form.setValue("maxDepth", depth, { shouldValidate: true });
   };
@@ -168,16 +158,6 @@ export default function ConfigureInferences() {
           const stepMetrics = execData?.steps?.find((s) => s.id === "step-configure_inferences")?.metrics as
             | Record<string, string>
             | undefined;
-
-          const level =
-            savedInference?.restrictionLevel ||
-            (stepMetrics?.restrictionLevel as RestrictionLevel | undefined) ||
-            (stepMetrics?.["Restriction Level"] as RestrictionLevel | undefined);
-          if (level && ["RESTRICTED", "VERY_RESTRICTED"].includes(level)) {
-            setRestrictionLevel(level);
-          } else {
-            setRestrictionLevel("RESTRICTED");
-          }
 
           if (typeof savedInference?.maxDepth === "number" && savedInference.maxDepth > 0) {
             setMaxDepth(Math.max(1, Math.min(20, savedInference.maxDepth)));
@@ -269,22 +249,27 @@ export default function ConfigureInferences() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [experimentId]);
 
-  // Check if prerequisite step "Update Aligned Objects" is completed
-  const isUpdateAlignedCompleted = useMemo(() => {
+  // Check if prerequisite step "Verify Biological Roles" (UPDATE_BIOLOGICAL_OBJECTS) is completed
+  const isVerifyRolesCompleted = useMemo(() => {
     if (!experimentData || !experimentData.steps || experimentData.steps.length === 0) return true;
-    const updateStep = experimentData.steps.find((s) => {
+    const verifyStep = experimentData.steps.find((s) => {
       const sId = String(s.id || "").toLowerCase();
       const sName = String(s.name || "").toLowerCase();
       const sStep = String((s as { step?: string }).step || "").toLowerCase();
       return (
-        sId === "step-update_aligned_objects" ||
-        sId === "update_aligned_objects" ||
-        sName === "update aligned objects" ||
-        sStep === "update_aligned_objects"
+        sId === "step-update_biological_objects" ||
+        sId === "update_biological_objects" ||
+        sId === "step-update_object_roles" ||
+        sId === "update_object_roles" ||
+        sName === "verify biological roles" ||
+        sName === "update biological objects" ||
+        sName === "update object roles" ||
+        sStep === "update_biological_objects" ||
+        sStep === "update_object_roles"
       );
     });
-    if (updateStep) {
-      return updateStep.status === "COMPLETED";
+    if (verifyStep) {
+      return verifyStep.status === "COMPLETED";
     }
     return true;
   }, [experimentData]);
@@ -292,6 +277,8 @@ export default function ConfigureInferences() {
   // Handle Save and Complete Action
   const handleConfirmSaveAndComplete = async () => {
     setIsConfirmCompleteModalOpen(false);
+    if (!isVerifyRolesCompleted) return;
+
     const valid = await form.trigger();
     if (!valid) {
       setErrorMessage("Please ensure all role selections and depth parameters are valid.");
@@ -301,9 +288,8 @@ export default function ConfigureInferences() {
     try {
       const pipeId = experimentId || "pipeline-demo-123";
 
-      // Save Inference Configuration via adapter (inferences service updates the pipeline step)
+      // Save Inference Configuration via adapter (without restrictionLevel per ADR-001)
       await experimentService.saveInferenceConfig(pipeId, toInferenceConfigPayload({
-        restrictionLevel,
         summarizeKb,
         maxDepth,
         startFirstRoles,
@@ -314,32 +300,26 @@ export default function ConfigureInferences() {
         endSecondRoles,
       }));
 
-      // Delete prior pathways to prevent stale results
+      // Delete prior pathways to prevent stale results (best-effort)
       try {
         await experimentService.deletePathways(pipeId);
       } catch (pathwayErr) {
         console.warn("Could not delete prior pathways (might not exist yet):", pathwayErr);
       }
 
-      // Reset subsequent pipeline steps after Find Biological Roles to PENDING in config-and-control
+      // Reset ONLY INFER_PATHWAYS to PENDING (never reset UPDATE_BIOLOGICAL_OBJECTS or trigger FIND_ROLES)
       try {
-        await experimentService.updatePipelineStep(pipeId, "UPDATE_BIOLOGICAL_OBJECTS", "PENDING", {
-          statusMessage: "Awaiting role confirmation",
-        });
-        await experimentService.updatePipelineStep(pipeId, "SELECT_CLOSING_OBJECTS", "PENDING", {
-          statusMessage: "Awaiting closing objects selection",
-        });
         await experimentService.updatePipelineStep(pipeId, "INFER_PATHWAYS", "PENDING", {
           statusMessage: "Awaiting pathway inference",
         });
       } catch (stepResetErr) {
-        console.warn("Downstream steps reset warning:", stepResetErr);
+        console.warn("Infer pathways step reset warning:", stepResetErr);
       }
 
       setIsSubmitting(false);
       setSuccessModalData({
         title: "Inferences Configured Successfully",
-        message: `Restriction level set to ${restrictionLevel.replace("_", " ")} (Summarize KB: ${summarizeKb ? "Yes" : "No"}, Max Depth: ${maxDepth}). Subsequent steps have been reset to run with the new criteria.`,
+        message: `Pathway search parameters saved (Summarize KB: ${summarizeKb ? "Yes" : "No"}, Max Depth: ${maxDepth}). Verified biological roles remain preserved and pathway inference is ready to run.`,
       });
     } catch (err) {
       console.error("Error saving inference configuration:", err);
@@ -424,7 +404,7 @@ export default function ConfigureInferences() {
               </Badge>
             </div>
             <p className="text-on-surface-variant font-body text-xs max-w-2xl mt-1 leading-relaxed">
-              Select the biological restriction strategy and pathway search parameters for the upcoming inference launch.
+              Configure pathway search parameters and Prolog inference rules for the upcoming pathway inference launch.
             </p>
           </div>
         </div>
@@ -448,13 +428,16 @@ export default function ConfigureInferences() {
             variant="primary"
             size="md"
             onClick={() => setIsConfirmCompleteModalOpen(true)}
-            disabled={isSubmitting || !isUpdateAlignedCompleted}
-            title={!isUpdateAlignedCompleted ? "The 'Update Aligned Objects' step must be completed first" : undefined}
-            className={`gap-2 font-bold ${!isUpdateAlignedCompleted ? "cursor-not-allowed opacity-60" : "shadow-primary-glow"}`}
+            disabled={isSubmitting || !isVerifyRolesCompleted}
+            title={!isVerifyRolesCompleted ? "The 'Verify Biological Roles' step must be completed first" : undefined}
+            className={cn(
+              "gap-2 font-bold",
+              !isVerifyRolesCompleted ? "cursor-not-allowed opacity-60" : "shadow-primary-glow"
+            )}
           >
             {isSubmitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
-            ) : !isUpdateAlignedCompleted ? (
+            ) : !isVerifyRolesCompleted ? (
               <Lock className="w-4 h-4" />
             ) : (
               <CheckCircle2 className="w-4 h-4" />
@@ -464,8 +447,8 @@ export default function ConfigureInferences() {
         </div>
       </div>
 
-      {/* Prerequisite Alert Banner if Update Aligned Objects not completed */}
-      {!isUpdateAlignedCompleted && (
+      {/* Prerequisite Alert Banner if Verify Biological Roles not completed */}
+      {!isVerifyRolesCompleted && (
         <div className="bg-amber-500/10 border border-amber-500/30 p-4 sm:p-5 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start gap-3">
             <div className="p-2 bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-xl shrink-0 mt-0.5">
@@ -476,7 +459,7 @@ export default function ConfigureInferences() {
                 Prerequisite Step Required
               </h4>
               <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
-                The <strong>Update Aligned Objects</strong> step must be completed before you can save this inference configuration.
+                The <strong>Verify Biological Roles</strong> step must be completed before you can save this inference configuration.
               </p>
             </div>
           </div>
@@ -485,98 +468,26 @@ export default function ConfigureInferences() {
             size="sm"
             onClick={() =>
               navigate(
-                `/dashboard/experiments/${networkId || experimentData?.networkId}/aligned-objects/${experimentId}`
+                `/dashboard/experiments/${networkId || experimentData?.networkId}/biological-objects/${experimentId}`
               )
             }
             className="gap-2 font-bold text-xs shrink-0 border-amber-500/30 hover:bg-amber-500/10 text-amber-700 dark:text-amber-300"
           >
-            <Edit3 className="w-3.5 h-3.5" />
-            Go to Update Aligned Objects
+            <Dna className="w-3.5 h-3.5" />
+            Go to Verify Biological Roles
           </Button>
         </div>
       )}
 
-      {/* Step 1: Restriction Strategy Selector */}
-      <div className="glass-panel p-6 rounded-3xl border border-outline-variant/15 shadow-md flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-primary" />
-            <h2 className="font-headline text-base font-bold text-on-surface">
-              Restriction Level
-            </h2>
-          </div>
-          <span className="text-xs text-on-surface-variant font-medium">
-            Active Mode: <strong className="text-primary">{restrictionLevel.replace("_", " ")}</strong>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* 1. Very Restricted */}
-          <div
-            onClick={() => setRestrictionLevel("VERY_RESTRICTED")}
-            className={`cursor-pointer p-5 rounded-2xl border transition-all flex flex-col justify-between gap-3 relative ${
-              restrictionLevel === "VERY_RESTRICTED"
-                ? "bg-primary/10 border-primary shadow-sm ring-2 ring-primary/20"
-                : "bg-surface-card border-outline-variant/20 hover:border-primary/40 hover:bg-surface-container-low"
-            }`}
-          >
-            <div className="flex items-start justify-between">
-              <div className="p-2.5 bg-amber-500/10 text-amber-600 rounded-xl">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
-              {restrictionLevel === "VERY_RESTRICTED" && (
-                <div className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center">
-                  <Check className="w-3 h-3 font-bold" />
-                </div>
-              )}
-            </div>
-            <div>
-              <h3 className="font-headline font-bold text-sm text-on-surface">
-                Very Restricted
-              </h3>
-              <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                Adds <strong>only the aligned objects</strong>.
-              </p>
-            </div>
-          </div>
-
-          {/* 2. Restricted (Default) */}
-          <div
-            onClick={() => setRestrictionLevel("RESTRICTED")}
-            className={`cursor-pointer p-5 rounded-2xl border transition-all flex flex-col justify-between gap-3 relative ${
-              restrictionLevel === "RESTRICTED"
-                ? "bg-primary/10 border-primary shadow-sm ring-2 ring-primary/20"
-                : "bg-surface-card border-outline-variant/20 hover:border-primary/40 hover:bg-surface-container-low"
-            }`}
-          >
-            <div className="flex items-start justify-between">
-              <div className="p-2.5 bg-primary/10 text-primary rounded-xl">
-                <Shield className="w-5 h-5" />
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Badge variant="completed" className="text-[9px] font-bold">
-                  DEFAULT
-                </Badge>
-                {restrictionLevel === "RESTRICTED" && (
-                  <div className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center">
-                    <Check className="w-3 h-3 font-bold" />
-                  </div>
-                )}
-              </div>
-            </div>
-            <div>
-              <h3 className="font-headline font-bold text-sm text-on-surface">
-                Restricted
-              </h3>
-              <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
-                Adds the <strong>aligned objects</strong> and the <strong>objects paired with them</strong> in biological events.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Step 2: Pathway Inference Engine Parameters (summarizeKb & effectiveMaxDepth) */}
+      {/* Pathway Inference Engine Parameters & Prolog Rules Wrapper (locked when prerequisite unmet) */}
+      <div
+        className={cn(
+          "flex flex-col gap-6",
+          !isVerifyRolesCompleted && "opacity-60 pointer-events-none select-none"
+        )}
+        aria-disabled={!isVerifyRolesCompleted}
+      >
+      {/* Step 1: Pathway Inference Engine Parameters (summarizeKb & effectiveMaxDepth) */}
       <div className="glass-panel p-6 rounded-3xl border border-outline-variant/15 shadow-md flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -966,6 +877,7 @@ export default function ConfigureInferences() {
           </div>
         </div>
       </div>
+      </div>
 
       {/* Confirmation Modal */}
       {isConfirmCompleteModalOpen && (
@@ -986,10 +898,6 @@ export default function ConfigureInferences() {
             </div>
 
             <div className="bg-surface-container-low p-4 rounded-2xl border border-outline-variant/10 text-xs flex flex-col gap-2.5">
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Selected Restriction Level:</span>
-                <strong className="text-primary font-mono">{restrictionLevel.replace("_", " ")}</strong>
-              </div>
               <div className="flex justify-between">
                 <span className="text-on-surface-variant">Summarize Knowledge Base:</span>
                 <strong className="text-primary font-mono">{summarizeKb ? "Enabled (Yes)" : "Disabled (No)"}</strong>

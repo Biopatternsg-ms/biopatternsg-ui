@@ -131,8 +131,12 @@ export interface KbEventResponseDto {
 
 export type RestrictionLevelDto = "RESTRICTED" | "VERY_RESTRICTED" | "UNRESTRICTED";
 
-export interface InferenceConfigDto {
+export interface KbConfigResponseDto {
+  pipelineId: string;
   restrictionLevel: RestrictionLevelDto;
+}
+
+export interface InferenceConfigDto {
   summarizeKb?: boolean;
   maxDepth?: number;
   startFirstRoles?: string[];
@@ -148,7 +152,7 @@ export interface InferenceConfigDto {
 export interface InferenceResponseDto {
   id?: string;
   pipelineId: string;
-  restrictionLevel: RestrictionLevelDto;
+  restrictionLevel?: RestrictionLevelDto;
   summarizeKb?: boolean;
   maxDepth?: number;
   startFirstRoles?: string[];
@@ -166,7 +170,8 @@ export interface BiologicalObjectItemDto {
   synonyms?: string[];
   biotypes: string[];
   meshRoles: string[];
-  roles: string[];
+  confirmedRoles?: string[];
+  roles?: string[];
   alternativeIds?: string[];
   description?: string;
 }
