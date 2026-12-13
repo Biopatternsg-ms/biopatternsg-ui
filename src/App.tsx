@@ -26,6 +26,7 @@ import Experiments from "@/modules/dashboard/experiments/Experiments";
 import CreateExperiment from "@/modules/dashboard/experiments/CreateExperiment";
 import ExperimentExecution from "@/modules/dashboard/experiments/ExperimentExecution";
 import UpdateAlignedObjects from "@/modules/dashboard/experiments/UpdateAlignedObjects";
+import ConfigureKnowledgeBase from "@/modules/dashboard/experiments/ConfigureKnowledgeBase";
 import ConfigureInferences from "@/modules/dashboard/experiments/ConfigureInferences";
 import UpdateBiologicalObjects from "@/modules/dashboard/experiments/UpdateBiologicalObjects";
 import SelectClosingObjects from "@/modules/dashboard/experiments/SelectClosingObjects";
@@ -66,6 +67,7 @@ function App() {
             <Route path="/dashboard/experiments/:networkId/update/:experimentId" element={<CreateExperiment />} />
             <Route path="/dashboard/experiments/:networkId/execution/:experimentId" element={<ExperimentExecution />} />
             <Route path="/dashboard/experiments/:networkId/aligned-objects/:experimentId" element={<UpdateAlignedObjects />} />
+            <Route path="/dashboard/experiments/:networkId/kb-config/:experimentId" element={<ConfigureKnowledgeBase />} />
             <Route path="/dashboard/experiments/:networkId/inferences-config/:experimentId" element={<ConfigureInferences />} />
             <Route path="/dashboard/experiments/:networkId/biological-objects/:experimentId" element={<UpdateBiologicalObjects />} />
             <Route path="/dashboard/experiments/:networkId/closing-objects/:experimentId" element={<SelectClosingObjects />} />

@@ -31,7 +31,9 @@ import {
   PUBMED_KB_EVENTS_BY_TERM_ENDPOINT,
   PUBMED_KB_EVENTS_BY_RESTRICTION_ENDPOINT,
   PUBMED_GENERATE_KB_ENDPOINT,
-  INFERENCES_BIOLOGICAL_OBJECTS_ENDPOINT,
+  PUBMED_KB_CONFIG_ENDPOINT,
+  PUBMED_BIOLOGICAL_OBJECTS_ENDPOINT,
+  pubmedBiologicalObjectsResetEndpoint,
   closingObjectsEndpoint,
   PATHWAYS_RUN_ENDPOINT,
   pathwaysGraphEndpoint,
@@ -60,14 +62,19 @@ import type {
   AlignedResultResponse,
   PipelineSynonymResponse,
   KbEventResponse,
+  KbConfigResponseDto,
   RestrictionLevel,
   InferenceConfig,
   InferenceResponse,
-  BiologicalObjectItem,
 } from "./models/Experiment";
-import type { Experiment } from "@/domain/models/Experiment";
+import type {
+  Experiment,
+  KbConfig,
+  BiologicalObjectItem,
+} from "@/domain/models/Experiment";
 import {
   toExperimentDomain,
+  toKbConfigDomain,
   toBiologicalObjectDomain,
   toInferenceConfigPayload,
   type InferenceConfigPayload,
@@ -196,9 +203,45 @@ export const experimentService = {
   },
 
   /**
-   * Saves the inference configuration (pipelineId, restrictionLevel, summarizeKb, maxDepth) in the inferences microservice.
+   * Saves the Knowledge Base restriction configuration in pubmed-integration.
+   * POST /pubmed/kb-config
+   * Body: { pipelineId, restrictionLevel }
+   */
+  async saveKbConfig(
+    pipelineId: string,
+    restrictionLevel: RestrictionLevel
+  ): Promise<Response> {
+    return authFetch(PUBMED_KB_CONFIG_ENDPOINT, {
+      method: "POST",
+      body: JSON.stringify({
+        pipelineId,
+        restrictionLevel,
+      }),
+    });
+  },
+
+  /**
+   * Retrieves the saved Knowledge Base restriction configuration for a pipeline.
+   * GET /pubmed/kb-config/{pipelineId}
+   */
+  async getKbConfigByPipelineId(pipelineId: string): Promise<KbConfig | null> {
+    try {
+      const response = await authFetch(`${PUBMED_KB_CONFIG_ENDPOINT}/${pipelineId}`);
+      if (response.ok) {
+        const dto: KbConfigResponseDto = await response.json();
+        if (dto) {
+          return toKbConfigDomain(dto);
+        }
+      }
+    } catch (err) {
+      console.warn("Failed to fetch KB config from backend:", err);
+    }
+    return null;
+  },
+
+  /**
+   * Saves the inference configuration (pipelineId, summarizeKb, maxDepth, Prolog rules) in the inferences microservice.
    * POST /inferences
-   * Body: { pipelineId, restrictionLevel, summarizeKb, maxDepth }
    */
   async saveInferenceConfig(
     pipelineId: string,
@@ -351,16 +394,20 @@ export const experimentService = {
           const stepKey = String((s as { step?: string }).step || "").toLowerCase();
           return (
             id.includes("update_aligned") ||
+            id.includes("configure_knowledge_base") ||
             id.includes("configure_inferences") ||
             id.includes("update_biological") ||
             id.includes("update_object_roles") ||
             id.includes("select_closing") ||
             name.includes("update aligned") ||
+            name.includes("configure knowledge base") ||
             name.includes("configure inferences") ||
             name.includes("update biological") ||
             name.includes("update object roles") ||
+            name.includes("verify biological roles") ||
             name.includes("select closing") ||
             stepKey.includes("update_aligned") ||
+            stepKey.includes("configure_knowledge_base") ||
             stepKey.includes("configure_inferences") ||
             stepKey.includes("update_biological") ||
             stepKey.includes("update_object_roles") ||
@@ -371,9 +418,17 @@ export const experimentService = {
         const steps = (data.steps || []).map((s: PipelineStepExecution) => {
           const id = s.id || (s as { step?: string }).step || s.name;
           const isManual = isStepManualCheck({ ...s, id });
+          const lowerId = String(id || "").toLowerCase();
+          const normalizedName =
+            lowerId.includes("update_biological_objects") || lowerId.includes("update_object_roles")
+              ? "Verify Biological Roles"
+              : lowerId.includes("configure_knowledge_base")
+                ? "Configure Knowledge Base"
+                : s.name;
           return {
             ...s,
             id,
+            name: normalizedName,
             isManual: isManual ? true : s.isManual,
             duration: isManual ? "—" : s.duration,
             outputText: isManual && s.status === "COMPLETED" ? "Completed" : s.outputText,
@@ -414,15 +469,16 @@ export const experimentService = {
           }
         }
 
-        // 2. Ensure "Configure Inferences" manual step is present right after "Update Aligned Objects"
-        const hasConfigureInferences = steps.some(
+        // 2. Ensure "Configure Knowledge Base" manual step is present right after "Update Aligned Objects"
+        const hasConfigureKb = steps.some(
           (s: PipelineStepExecution) =>
-            s.id === "step-configure_inferences" ||
-            s.id === "CONFIGURE_INFERENCES" ||
-            s.name === "Configure Inferences"
+            s.id === "step-configure_knowledge_base" ||
+            s.id === "CONFIGURE_KNOWLEDGE_BASE" ||
+            s.name === "Configure Knowledge Base" ||
+            (s as { step?: string }).step === "configure_knowledge_base"
         );
 
-        if (!hasConfigureInferences) {
+        if (!hasConfigureKb) {
           const updateIdx = steps.findIndex(
             (s: PipelineStepExecution) =>
               s.id === "step-update_aligned_objects" ||
@@ -430,25 +486,25 @@ export const experimentService = {
               s.name === "Update Aligned Objects"
           );
 
-          const inferenceStep: PipelineStepExecution = {
-            id: "step-configure_inferences",
-            name: "Configure Inferences",
+          const kbConfigStep: PipelineStepExecution = {
+            id: "step-configure_knowledge_base",
+            name: "Configure Knowledge Base",
             status: "PENDING",
             duration: "Manual",
             outputText: "Manual Action Required",
-            description: "Configure biological restrictions, start/end nodes, and event selections for inference generation.",
-            iconName: "Activity",
+            description: "Select the biological restriction strategy (Restricted / Very Restricted) before discovering MeSH roles.",
+            iconName: "GitBranch",
             isManual: true,
           };
 
           if (updateIdx !== -1) {
-            steps.splice(updateIdx + 1, 0, inferenceStep);
+            steps.splice(updateIdx + 1, 0, kbConfigStep);
           } else {
-            steps.push(inferenceStep);
+            steps.push(kbConfigStep);
           }
         }
 
-        // 3. Ensure "Find Biological Roles" step is present right after "Configure Inferences"
+        // 3. Ensure "Find Biological Roles" step is present right after "Configure Knowledge Base"
         const hasFindRoles = steps.some(
           (s: PipelineStepExecution) =>
             s.id === "step-find_roles" ||
@@ -458,11 +514,11 @@ export const experimentService = {
         );
 
         if (!hasFindRoles) {
-          const confIdx = steps.findIndex(
+          const kbIdx = steps.findIndex(
             (s: PipelineStepExecution) =>
-              s.id === "step-configure_inferences" ||
-              s.id === "CONFIGURE_INFERENCES" ||
-              s.name === "Configure Inferences"
+              s.id === "step-configure_knowledge_base" ||
+              s.id === "CONFIGURE_KNOWLEDGE_BASE" ||
+              s.name === "Configure Knowledge Base"
           );
 
           const findRolesStep: PipelineStepExecution = {
@@ -471,9 +527,9 @@ export const experimentService = {
             status: "PENDING",
             outputText: "Ready for evaluation",
             description: "Identifies biological roles and classifications for aligned entities via MeSH ontology.",
-            iconName: "Activity",
+            iconName: "GitBranch",
             metrics: {
-              restrictionLevel: "VERY_RESTRICTED",
+              restrictionLevel: "RESTRICTED",
               totalAlignedObjects: "142",
               meshIdsFound: "128",
               rolesIdentified: "128",
@@ -482,14 +538,14 @@ export const experimentService = {
             },
           };
 
-          if (confIdx !== -1) {
-            steps.splice(confIdx + 1, 0, findRolesStep);
+          if (kbIdx !== -1) {
+            steps.splice(kbIdx + 1, 0, findRolesStep);
           } else {
             steps.push(findRolesStep);
           }
         }
 
-        // 4. Ensure "Update Object Roles" manual step is present right after "Find Biological Roles"
+        // 4. Ensure "Verify Biological Roles" manual step is present right after "Find Biological Roles"
         const hasUpdateBiologicalObjects = steps.some(
           (s: PipelineStepExecution) =>
             s.id === "step-update_biological_objects" ||
@@ -498,6 +554,7 @@ export const experimentService = {
             s.id === "UPDATE_OBJECT_ROLES" ||
             s.name === "Update Biological Objects" ||
             s.name === "Update Object Roles" ||
+            s.name === "Verify Biological Roles" ||
             (s as { step?: string }).step === "update_biological_objects" ||
             (s as { step?: string }).step === "update_object_roles"
         );
@@ -513,11 +570,11 @@ export const experimentService = {
 
           const updateBioStep: PipelineStepExecution = {
             id: "step-update_biological_objects",
-            name: "Update Object Roles",
+            name: "Verify Biological Roles",
             status: "PENDING",
             duration: "Manual",
             outputText: "Manual Action Required",
-            description: "Review, curate, and update biological roles and biotypes for entities resulting from restriction.",
+            description: "Review automatic MeSH biological roles and confirm curated biological roles for each entity.",
             iconName: "Dna",
             isManual: true,
             metrics: {
@@ -532,7 +589,45 @@ export const experimentService = {
           }
         }
 
-        // 5. Ensure "Select Closing Objects" manual step is present right after "Update Object Roles"
+        // 5. Ensure "Configure Inferences" manual step is present right after "Verify Biological Roles"
+        const hasConfigureInferences = steps.some(
+          (s: PipelineStepExecution) =>
+            s.id === "step-configure_inferences" ||
+            s.id === "CONFIGURE_INFERENCES" ||
+            s.name === "Configure Inferences"
+        );
+
+        if (!hasConfigureInferences) {
+          const verifyIdx = steps.findIndex(
+            (s: PipelineStepExecution) =>
+              s.id === "step-update_biological_objects" ||
+              s.id === "step-update_object_roles" ||
+              s.id === "UPDATE_BIOLOGICAL_OBJECTS" ||
+              s.id === "UPDATE_OBJECT_ROLES" ||
+              s.name === "Verify Biological Roles" ||
+              s.name === "Update Biological Objects" ||
+              s.name === "Update Object Roles"
+          );
+
+          const inferenceStep: PipelineStepExecution = {
+            id: "step-configure_inferences",
+            name: "Configure Inferences",
+            status: "PENDING",
+            duration: "Manual",
+            outputText: "Manual Action Required",
+            description: "Configure pathway search parameters (Summarize KB, Max Depth) and Prolog inference rules.",
+            iconName: "Activity",
+            isManual: true,
+          };
+
+          if (verifyIdx !== -1) {
+            steps.splice(verifyIdx + 1, 0, inferenceStep);
+          } else {
+            steps.push(inferenceStep);
+          }
+        }
+
+        // 6. Ensure "Select Closing Objects" manual step is present right after "Configure Inferences"
         const hasSelectClosingObjects = steps.some(
           (s: PipelineStepExecution) =>
             s.id === "step-select_closing_objects" ||
@@ -542,16 +637,11 @@ export const experimentService = {
         );
 
         if (!hasSelectClosingObjects) {
-          const updateBioIdx = steps.findIndex(
+          const confInfIdx = steps.findIndex(
             (s: PipelineStepExecution) =>
-              s.id === "step-update_biological_objects" ||
-              s.id === "step-update_object_roles" ||
-              s.id === "UPDATE_BIOLOGICAL_OBJECTS" ||
-              s.id === "UPDATE_OBJECT_ROLES" ||
-              s.name === "Update Biological Objects" ||
-              s.name === "Update Object Roles" ||
-              (s as { step?: string }).step === "update_biological_objects" ||
-              (s as { step?: string }).step === "update_object_roles"
+              s.id === "step-configure_inferences" ||
+              s.id === "CONFIGURE_INFERENCES" ||
+              s.name === "Configure Inferences"
           );
 
           const selectClosingStep: PipelineStepExecution = {
@@ -568,8 +658,8 @@ export const experimentService = {
             },
           };
 
-          if (updateBioIdx !== -1) {
-            steps.splice(updateBioIdx + 1, 0, selectClosingStep);
+          if (confInfIdx !== -1) {
+            steps.splice(confInfIdx + 1, 0, selectClosingStep);
           } else {
             steps.push(selectClosingStep);
           }
@@ -719,12 +809,12 @@ export const experimentService = {
   },
 
   /**
-   * Retrieves the biological objects resulting from restriction with unified roles.
-   * GET /inferences/biological-objects/{pipelineId}
+   * Retrieves the biological objects resulting from KB restriction with meshRoles and confirmedRoles.
+   * GET /pubmed/biological-objects/{pipelineId}
    */
   async getBiologicalObjects(pipelineId: string): Promise<BiologicalObjectItem[]> {
     try {
-      const response = await authFetch(`${INFERENCES_BIOLOGICAL_OBJECTS_ENDPOINT}/${pipelineId}`);
+      const response = await authFetch(`${PUBMED_BIOLOGICAL_OBJECTS_ENDPOINT}/${pipelineId}`);
       if (response.ok) {
         const dtos = await response.json();
         return Array.isArray(dtos) ? dtos.map(toBiologicalObjectDomain) : [];
@@ -740,6 +830,7 @@ export const experimentService = {
         alternativeIds: ["CYP7A1", "LOC101790267"],
         biotypes: ["PROTEIN"],
         meshRoles: ["PROTEIN", "ENZYME"],
+        confirmedRoles: ["PROTEIN", "ENZYME"],
         roles: ["PROTEIN", "ENZYME"],
         description: "Cytochrome P450 family 7 subfamily A member 1"
       },
@@ -749,6 +840,7 @@ export const experimentService = {
         alternativeIds: ["FXR", "NR1H4"],
         biotypes: ["PROTEIN", "RECEPTOR"],
         meshRoles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"],
+        confirmedRoles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"],
         roles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"],
         description: "Nuclear receptor subfamily 1 group H member 4"
       },
@@ -758,6 +850,7 @@ export const experimentService = {
         alternativeIds: ["NR1H2", "NR1H3"],
         biotypes: ["PROTEIN"],
         meshRoles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"],
+        confirmedRoles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"],
         roles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"]
       },
       {
@@ -766,6 +859,7 @@ export const experimentService = {
         alternativeIds: ["LOC100136128", "RXRA"],
         biotypes: ["PROTEIN"],
         meshRoles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"],
+        confirmedRoles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"],
         roles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"]
       },
       {
@@ -774,6 +868,7 @@ export const experimentService = {
         alternativeIds: ["NR0B2", "LAMC1"],
         biotypes: ["PROTEIN"],
         meshRoles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"],
+        confirmedRoles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"],
         roles: ["PROTEIN", "RECEPTOR", "TRANSCRIPTION_FACTOR"]
       },
       {
@@ -782,6 +877,7 @@ export const experimentService = {
         alternativeIds: ["TP53", "P53"],
         biotypes: ["PROTEIN"],
         meshRoles: ["PROTEIN", "TRANSCRIPTION_FACTOR"],
+        confirmedRoles: ["PROTEIN", "TRANSCRIPTION_FACTOR"],
         roles: ["PROTEIN", "TRANSCRIPTION_FACTOR"]
       },
       {
@@ -790,29 +886,38 @@ export const experimentService = {
         alternativeIds: ["BILE ACID MALABSORPTION PRIMARY", "GBA2", "BILE ACIDS AND SALTS"],
         biotypes: ["LIGAND"],
         meshRoles: ["LIGAND"],
+        confirmedRoles: ["LIGAND"],
         roles: ["LIGAND"]
       }
     ];
   },
 
   /**
-   * Updates confirmed biological roles for objects in inferences and kb_objects.
-   * PUT /inferences/biological-objects/{pipelineId}
+   * Updates confirmed biological roles for objects in kb_objects (pubmed-integration).
+   * PUT /pubmed/biological-objects/{pipelineId}
    */
-  async saveBiologicalObjectsRoles(pipelineId: string, roles: Record<string, string[]>): Promise<Response> {
-    return authFetch(`${INFERENCES_BIOLOGICAL_OBJECTS_ENDPOINT}/${pipelineId}`, {
+  async updateBiologicalObjects(pipelineId: string, roles: Record<string, string[]>): Promise<Response> {
+    return authFetch(`${PUBMED_BIOLOGICAL_OBJECTS_ENDPOINT}/${pipelineId}`, {
       method: "PUT",
       body: JSON.stringify({ roles }),
     });
   },
 
   /**
-   * Resets biological roles for objects in inferences and kb_objects to default Biotypes + MeSH.
-   * DELETE /inferences/biological-objects/{pipelineId}/roles
+   * Alias for updateBiologicalObjects (kept for backward compatibility).
+   * PUT /pubmed/biological-objects/{pipelineId}
+   */
+  async saveBiologicalObjectsRoles(pipelineId: string, roles: Record<string, string[]>): Promise<Response> {
+    return this.updateBiologicalObjects(pipelineId, roles);
+  },
+
+  /**
+   * Resets confirmed biological roles in kb_objects back to automatic MeSH roles.
+   * POST /pubmed/biological-objects/{pipelineId}/reset
    */
   async resetBiologicalObjectsRoles(pipelineId: string): Promise<Response> {
-    return authFetch(`${INFERENCES_BIOLOGICAL_OBJECTS_ENDPOINT}/${pipelineId}/roles`, {
-      method: "DELETE",
+    return authFetch(pubmedBiologicalObjectsResetEndpoint(pipelineId), {
+      method: "POST",
     });
   },
 

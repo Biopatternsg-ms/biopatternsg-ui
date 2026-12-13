@@ -95,6 +95,23 @@ const MANUAL_STEP_CONFIG: Record<string, ManualStepPresentation> = {
     buttonIcon: Edit3,
   },
 
+  // Configure Knowledge Base (ADR-001)
+  "step-configure_knowledge_base": {
+    routeSegment: "kb-config",
+    buttonLabel: "Configure Knowledge Base",
+    buttonIcon: Settings,
+  },
+  "CONFIGURE_KNOWLEDGE_BASE": {
+    routeSegment: "kb-config",
+    buttonLabel: "Configure Knowledge Base",
+    buttonIcon: Settings,
+  },
+  "Configure Knowledge Base": {
+    routeSegment: "kb-config",
+    buttonLabel: "Configure Knowledge Base",
+    buttonIcon: Settings,
+  },
+
   // Configure Inferences
   "step-configure_inferences": {
     routeSegment: "inferences-config",
@@ -112,36 +129,41 @@ const MANUAL_STEP_CONFIG: Record<string, ManualStepPresentation> = {
     buttonIcon: Activity,
   },
 
-  // Update Object Roles
+  // Verify Biological Roles (UPDATE_BIOLOGICAL_OBJECTS)
   "step-update_biological_objects": {
     routeSegment: "biological-objects",
-    buttonLabel: "Update Object Roles",
-    buttonIcon: Dna,
+    buttonLabel: "Verify Biological Roles",
+    buttonIcon: Settings,
   },
   "step-update_object_roles": {
     routeSegment: "biological-objects",
-    buttonLabel: "Update Object Roles",
-    buttonIcon: Dna,
+    buttonLabel: "Verify Biological Roles",
+    buttonIcon: Settings,
   },
   "UPDATE_BIOLOGICAL_OBJECTS": {
     routeSegment: "biological-objects",
-    buttonLabel: "Update Object Roles",
-    buttonIcon: Dna,
+    buttonLabel: "Verify Biological Roles",
+    buttonIcon: Settings,
   },
   "UPDATE_OBJECT_ROLES": {
     routeSegment: "biological-objects",
-    buttonLabel: "Update Object Roles",
-    buttonIcon: Dna,
+    buttonLabel: "Verify Biological Roles",
+    buttonIcon: Settings,
   },
   "Update Biological Objects": {
     routeSegment: "biological-objects",
-    buttonLabel: "Update Object Roles",
-    buttonIcon: Dna,
+    buttonLabel: "Verify Biological Roles",
+    buttonIcon: Settings,
   },
   "Update Object Roles": {
     routeSegment: "biological-objects",
-    buttonLabel: "Update Object Roles",
-    buttonIcon: Dna,
+    buttonLabel: "Verify Biological Roles",
+    buttonIcon: Settings,
+  },
+  "Verify Biological Roles": {
+    routeSegment: "biological-objects",
+    buttonLabel: "Verify Biological Roles",
+    buttonIcon: Settings,
   },
 
   // Select Closing Objects
@@ -171,16 +193,20 @@ export function isManualStep(step: PipelineStepExecution): boolean {
 
   return (
     id.includes("update_aligned") ||
+    id.includes("configure_knowledge_base") ||
     id.includes("configure_inferences") ||
     id.includes("update_biological") ||
     id.includes("update_object_roles") ||
     id.includes("select_closing") ||
     name.includes("update aligned") ||
+    name.includes("configure knowledge base") ||
     name.includes("configure inferences") ||
     name.includes("update biological") ||
     name.includes("update object roles") ||
+    name.includes("verify biological roles") ||
     name.includes("select closing") ||
     stepKey.includes("update_aligned") ||
+    stepKey.includes("configure_knowledge_base") ||
     stepKey.includes("configure_inferences") ||
     stepKey.includes("update_biological") ||
     stepKey.includes("update_object_roles") ||
@@ -201,6 +227,13 @@ function getManualStepConfig(step: PipelineStepExecution): ManualStepPresentatio
   if (id.includes("update_aligned") || name.includes("update aligned") || key.includes("update_aligned")) {
     return MANUAL_STEP_CONFIG["step-update_aligned_objects"];
   }
+  if (
+    id.includes("configure_knowledge_base") ||
+    name.includes("configure knowledge base") ||
+    key.includes("configure_knowledge_base")
+  ) {
+    return MANUAL_STEP_CONFIG["step-configure_knowledge_base"];
+  }
   if (id.includes("configure_inferences") || name.includes("configure inferences") || key.includes("configure_inferences")) {
     return MANUAL_STEP_CONFIG["step-configure_inferences"];
   }
@@ -209,6 +242,7 @@ function getManualStepConfig(step: PipelineStepExecution): ManualStepPresentatio
     id.includes("update_object_roles") ||
     name.includes("update biological") ||
     name.includes("update object roles") ||
+    name.includes("verify biological roles") ||
     key.includes("update_biological") ||
     key.includes("update_object_roles")
   ) {
@@ -349,7 +383,7 @@ const STAGE_DEFINITIONS = [
   {
     id: "PUBMED_INTEGRATION",
     name: "Build Knowledge Bases",
-    description: "Generates combinations, queries PubMed identifiers, extracts PubTator annotations, builds the knowledge base graph, and updates aligned objects.",
+    description: "Generates combinations, queries PubMed identifiers, extracts PubTator annotations, builds the knowledge base graph, updates aligned objects, configures Knowledge Base restriction, discovers MeSH roles, and verifies biological roles.",
     iconName: "GitBranch",
     stepIds: [
       "step-combinations",
@@ -370,20 +404,10 @@ const STAGE_DEFINITIONS = [
       "step-update_aligned_objects",
       "UPDATE_ALIGNED_OBJECTS",
       "Update Aligned Objects",
-      "step-4",
-      "step-5",
-    ],
-  },
-  {
-    id: "INFERENCES",
-    name: "Inferences",
-    description: "Configures biological restriction rules, processes inference hypotheses, and evaluates regulatory networks.",
-    iconName: "Activity",
-    stepIds: [
-      "step-configure_inferences",
-      "CONFIGURE_INFERENCES",
-      "Configure Inferences",
-      "configure_inferences",
+      "step-configure_knowledge_base",
+      "CONFIGURE_KNOWLEDGE_BASE",
+      "Configure Knowledge Base",
+      "configure_knowledge_base",
       "step-find_roles",
       "FIND_ROLES",
       "Find Biological Roles",
@@ -396,6 +420,21 @@ const STAGE_DEFINITIONS = [
       "UPDATE_OBJECT_ROLES",
       "Update Object Roles",
       "update_object_roles",
+      "Verify Biological Roles",
+      "step-4",
+      "step-5",
+    ],
+  },
+  {
+    id: "INFERENCES",
+    name: "Inferences",
+    description: "Configures inference rules and pathway search depth, selects closing objects, and infers biological pathways.",
+    iconName: "Activity",
+    stepIds: [
+      "step-configure_inferences",
+      "CONFIGURE_INFERENCES",
+      "Configure Inferences",
+      "configure_inferences",
       "step-select_closing_objects",
       "SELECT_CLOSING_OBJECTS",
       "Select Closing Objects",

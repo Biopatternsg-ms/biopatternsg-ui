@@ -58,9 +58,15 @@ export interface BiologicalObjectItem {
   synonyms?: string[];
   biotypes: string[];
   meshRoles: string[];
+  confirmedRoles: string[];
   roles: string[];
   alternativeIds?: string[];
   description?: string;
+}
+
+export interface KbConfig {
+  pipelineId: string;
+  restrictionLevel: RestrictionLevel;
 }
 
 export type AlignedStatus =

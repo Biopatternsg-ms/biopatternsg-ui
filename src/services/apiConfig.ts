@@ -79,8 +79,6 @@ export const PIPELINES_EXPERT_OBJECTS_ENDPOINT = `${PIPELINES_ENDPOINT}/expert-o
 export const PIPELINES_ALIGNED_EXPERT_OBJECTS_ENDPOINT = `${PIPELINES_ENDPOINT}/aligned-expert-objects`;
 export const INFERENCES_PATH = "inferences";
 export const PIPELINES_INFERENCE_CONFIG_ENDPOINT = `${CONFIG_AND_CONTROL}/${INFERENCES_PATH}`;
-export const INFERENCES_BIOLOGICAL_OBJECTS_PATH = "inferences/biological-objects";
-export const INFERENCES_BIOLOGICAL_OBJECTS_ENDPOINT = `${CONFIG_AND_CONTROL}/${INFERENCES_BIOLOGICAL_OBJECTS_PATH}`;
 export const INFERENCES_CLOSING_OBJECTS_PATH = "inferences/closing-objects";
 export const closingObjectsEndpoint = (pipelineId: string) =>
   `${CONFIG_AND_CONTROL}/${INFERENCES_CLOSING_OBJECTS_PATH}/${pipelineId}`;
@@ -120,3 +118,17 @@ export const PUBMED_KB_EVENTS_BY_RESTRICTION_ENDPOINT = `${CONFIG_AND_CONTROL}/$
 /** Endpoint path for pubmed generate-kb. */
 export const PUBMED_GENERATE_KB_PATH = "pubmed/generate-kb";
 export const PUBMED_GENERATE_KB_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_GENERATE_KB_PATH}`;
+
+/** Endpoint path for pubmed knowledge base configuration (ADR-001). */
+export const PUBMED_KB_CONFIG_PATH = "pubmed/kb-config";
+export const PUBMED_KB_CONFIG_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_KB_CONFIG_PATH}`;
+
+/** Endpoint path for pubmed automatic biological role discovery (MeSH). */
+export const PUBMED_FIND_ROLES_PATH = "pubmed/find-roles";
+export const PUBMED_FIND_ROLES_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_FIND_ROLES_PATH}`;
+
+/** Endpoint paths for pubmed biological objects & role verification. */
+export const PUBMED_BIOLOGICAL_OBJECTS_PATH = "pubmed/biological-objects";
+export const PUBMED_BIOLOGICAL_OBJECTS_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_BIOLOGICAL_OBJECTS_PATH}`;
+export const pubmedBiologicalObjectsResetEndpoint = (pipelineId: string) =>
+  `${CONFIG_AND_CONTROL}/${PUBMED_BIOLOGICAL_OBJECTS_PATH}/${pipelineId}/reset`;

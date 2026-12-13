@@ -19,9 +19,6 @@
 import * as z from "zod";
 
 export const inferenceConfigSchema = z.object({
-  restrictionLevel: z
-    .enum(["RESTRICTED", "VERY_RESTRICTED"])
-    .default("RESTRICTED"),
   summarizeKb: z.boolean().default(true),
   maxDepth: z.coerce
     .number()
