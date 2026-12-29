@@ -40,11 +40,12 @@
  *   - primary:        CTA principal (gradiente azul)
  *   - ghost:          Botón sutil sin fondo (acciones secundarias, cancelar)
  *   - surface:        Botón con fondo de superficie (énfasis medio)
- *   - outline:        Estilo glass con borde translúcido (sobre fondos oscuros)
+ *   - outline:        Botón con borde y texto primary sobre superficies claras
+ *   - outlineGlass:   Estilo glass con borde translúcido (sobre fondos oscuros)
  *   - link:           Apariencia de enlace de texto (navegación inline)
  *   - destructive:    Acción peligrosa (eliminar, desconectar)
  *   - icon:           Botón cuadrado solo-icono (color outline → primary)
- *   - icon-destructive: Botón cuadrado solo-icono (color outline → error)
+ *   - iconDestructive: Botón cuadrado solo-icono (color outline → error)
  */
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
@@ -84,10 +85,15 @@ const buttonVariants = cva(
         surface:
           "bg-surface-container-high text-on-surface font-bold hover:bg-surface-container-highest",
 
-        /** Estilo glass con borde blanco translúcido (border-white/20) y fondo primario al 20%.
-         *  Incluye backdrop-blur. Diseñado para usarse sobre fondos oscuros o gradientes
-         *  (ej. sección CTA). */
+        /** Botón con borde y texto primary sobre superficies claras (glass-panel, bg-white).
+         *  Ideal para acciones secundarias destacadas como descargas, reintentos o filtros. */
         outline:
+          "bg-surface-card border border-primary/30 text-primary hover:bg-primary/10 hover:border-primary font-bold",
+
+        /** Estilo glass con borde blanco translúcido (border-white/20) y fondo primario al 20%.
+         *  Incluye backdrop-blur. Diseñado exclusivamente para usarse sobre fondos oscuros o
+         *  gradientes (ej. sección CTA). */
+        outlineGlass:
           "bg-primary-container/20 backdrop-blur-md border border-white/20 text-white hover:bg-white/10 font-bold",
 
         /** Apariencia de enlace de texto. Sin fondo ni borde; solo texto primary
