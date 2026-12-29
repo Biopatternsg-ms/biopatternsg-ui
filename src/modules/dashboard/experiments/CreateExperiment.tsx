@@ -382,49 +382,68 @@ export const CreateExperiment = () => {
 
         {/* Page Header */}
         <div className="flex flex-col gap-2 max-w-2xl mb-8">
-          <h2 className="text-2xl font-black font-headline tracking-tight text-on-surface">
-            {isEditMode ? "Edit Experiment" : "Create Experiment"}
-          </h2>
-          <p className="text-sm text-on-surface-variant font-body">
+          <h1 className="font-headline text-3xl font-black text-on-surface tracking-tighter">
+            {isEditMode ? "Edit Experiment" : "Register New Experiment"}
+          </h1>
+          <p className="text-on-surface-variant font-body text-sm leading-relaxed">
             Configure the experimental pipeline parameters and transcription factors step by step.
           </p>
         </div>
 
-        {/* Stepper Wizard Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-4 glass-panel p-6 rounded-2xl border border-outline-variant/15 shadow-sm">
-            <Stepper steps={steps} currentStep={currentStep} />
-          </div>
+        {/* Glass Card Container */}
+        <div className="flex justify-center">
+          <div className="w-full max-w-3xl glass-panel p-8 rounded-2xl border border-outline-variant/15 shadow-xl relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl pointer-events-none" />
 
-          <div className="lg:col-span-8">
-            <div className="glass-panel p-8 rounded-2xl border border-outline-variant/15 shadow-xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl pointer-events-none" />
+            <div className="relative z-10">
+              {/* Stepper */}
+              <div className="mb-12 mt-4 px-4 sm:px-8">
+                <Stepper
+                  steps={steps}
+                  currentStep={currentStep}
+                  onStepClick={(index) => {
+                    if (index === 0) {
+                      setCurrentStep(index);
+                      return;
+                    }
 
-              <div className="relative z-10">
+                    if (experiment?.id) {
+                      setCurrentStep(index);
+                    } else {
+                      setErrorMessage("Basic experiment information must be saved first.");
+                      setErrorModalOpen(true);
+                    }
+                  }}
+                />
+              </div>
+
+              {/* Step Content */}
+              <div className="min-h-[250px]">
                 {renderStepContent()}
+              </div>
 
-                <div className="flex justify-between items-center mt-8 pt-6 border-t border-outline-variant/15">
-                  <Button
-                    variant="outline"
-                    onClick={handleBack}
-                    disabled={currentStep === 0 || isSubmitting}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onClick={handleNext}
-                    disabled={isSubmitting}
-                    className="flex items-center gap-2"
-                  >
-                    {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                    {currentStep === steps.length - 1
-                      ? isEditMode
-                        ? "Save Changes"
-                        : "Create Experiment"
-                      : "Next"}
-                  </Button>
-                </div>
+              {/* Footer Navigation */}
+              <div className="mt-10 pt-6 border-t border-outline-variant/10 flex justify-between items-center">
+                <Button
+                  variant="ghost"
+                  onClick={handleBack}
+                  disabled={currentStep === 0 || isSubmitting}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={handleNext}
+                  disabled={isSubmitting}
+                  className="flex items-center gap-2"
+                >
+                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {currentStep === steps.length - 1
+                    ? isEditMode
+                      ? "Save Changes"
+                      : "Create Experiment"
+                    : "Next"}
+                </Button>
               </div>
             </div>
           </div>

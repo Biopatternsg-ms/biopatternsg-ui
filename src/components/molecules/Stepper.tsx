@@ -56,7 +56,7 @@ export function Stepper({ steps, currentStep, className, onStepClick }: StepperP
           const isPending = index > currentStep;
 
           return (
-            <div key={index} className="relative z-10 flex flex-col items-center group">
+            <div key={index} className="relative z-10 flex-1 min-w-0 px-1 flex flex-col items-center group">
               <button
                 type="button"
                 onClick={() => onStepClick?.(index)}
@@ -76,7 +76,7 @@ export function Stepper({ steps, currentStep, className, onStepClick }: StepperP
                 )}
               </button>
               
-              <div className="mt-3 text-center w-32 hidden sm:block min-h-[3.5rem]">
+              <div className="mt-3 text-center w-full max-w-[8rem] break-words hidden sm:block min-h-[3.5rem]">
                 <p className={cn(
                   "text-sm font-bold tracking-tight mb-0.5 transition-colors duration-300",
                   isActive || isCompleted ? "text-on-surface" : "text-on-surface-variant"
