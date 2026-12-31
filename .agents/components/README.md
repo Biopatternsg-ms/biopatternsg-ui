@@ -11,8 +11,8 @@ The components in this project are organized following the principles of **Atomi
 ```
 .agents/components/
 ├── README.md                  # This master index
-├── atoms/                     # Indivisible building blocks (15)
-├── molecules/                 # Simple functional combinations of atoms (14)
+├── atoms/                     # Indivisible building blocks (14)
+├── molecules/                 # Simple functional combinations of atoms (16)
 └── organisms/                 # Complex sections, layouts, and standalone widgets (12)
 ```
 
@@ -27,9 +27,9 @@ The components in this project are organized following the principles of **Atomi
 | Level | Component Count | Source Directory | Documentation |
 | :--- | :---: | :--- | :--- |
 | **Atoms** | 14 | [`src/components/atoms/`](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/atoms) | [View Atoms](#-atoms-14) |
-| **Molecules** | 15 | [`src/components/molecules/`](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/molecules) | [View Molecules](#-molecules-15) |
+| **Molecules** | 16 | [`src/components/molecules/`](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/molecules) | [View Molecules](#-molecules-16) |
 | **Organisms** | 12 | [`src/components/organisms/`](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/organisms) | [View Organisms](#-organisms-12) |
-| **Total** | **41** | `src/components/` | Fully Documented |
+| **Total** | **42** | `src/components/` | Fully Documented |
 
 ---
 
@@ -56,7 +56,7 @@ Fundamental, indivisible interface building blocks:
 
 ---
 
-## 🔬 Molecules (15)
+## 🔬 Molecules (16)
 
 Functional combinations of atoms solving distinct interface interactions:
 
@@ -73,6 +73,7 @@ Functional combinations of atoms solving distinct interface interactions:
 | **NodeSearchSelect** | Real-time autocomplete search bar to locate nodes in dense networks. | [NodeSearchSelect.md](molecules/NodeSearchSelect.md) | [NodeSearchSelect.tsx](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/molecules/NodeSearchSelect.tsx) |
 | **PathwayDetailModal** | Inspection modal for grouped metabolic pathways and participant genes. | [PathwayDetailModal.md](molecules/PathwayDetailModal.md) | [PathwayDetailModal.tsx](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/molecules/PathwayDetailModal.tsx) |
 | **PipelineStatus** | Live status indicator showing percentage progress for inference pipelines. | [PipelineStatus.md](molecules/PipelineStatus.md) | [PipelineStatus.tsx](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/molecules/PipelineStatus.tsx) |
+| **SearchableSelect** | Reusable dropdown selector with embedded real-time character-by-character search and keyboard navigation. | [SearchableSelect.md](molecules/SearchableSelect.md) | [SearchableSelect.tsx](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/molecules/SearchableSelect.tsx) |
 | **StepStatsBar** | Horizontal metric bar displaying quantitative stats and performance deltas. | [StepStatsBar.md](molecules/StepStatsBar.md) | [StepStatsBar.tsx](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/molecules/StepStatsBar.tsx) |
 | **Stepper** | Sequential wizard stage indicator with completed and active visual states. | [Stepper.md](molecules/Stepper.md) | [Stepper.tsx](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/molecules/Stepper.tsx) |
 | **SuccessModal** | Success confirmation dialog celebrating completed workflows. | [SuccessModal.md](molecules/SuccessModal.md) | [SuccessModal.tsx](file:///home/yacson/Proyectos/biopatternsg-ms/services/biopatternsg-ui/src/components/molecules/SuccessModal.tsx) |
