@@ -40,8 +40,8 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: false,
         },
-        "/pubmed": {
-          target: env.VITE_PUBMED_URL || serverUrl,
+        "/knowledge-base": {
+          target: env.VITE_KNOWLEDGE_BASE_URL || serverUrl,
           changeOrigin: true,
           secure: false,
         },

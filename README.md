@@ -96,7 +96,7 @@ The application supports multiple execution modes governed by environment files:
 ### 1. Development Profile (`.env.development`)
 - Activated via `npm run dev`.
 - **Identity Emulation:** Injects simulated user context headers (`x-user-id` and `x-user-roles=["researcher"]`) through request interceptors, enabling frontend development without mandatory OAuth2/Keycloak redirects.
-- **Local Proxying:** `vite.config.ts` transparently proxies `/config-and-control`, `/pubmed`, and `/inferences` to backend endpoints (`https://bioai.redclara.net/api` or local services) to bypass browser CORS preflight.
+- **Local Proxying:** `vite.config.ts` transparently proxies `/config-and-control`, `/knowledge-base`, and `/inferences` to backend endpoints (`https://bioai.redclara.net/api` or local services) to bypass browser CORS preflight.
 
 ### 2. Production Profile (`.env.production`)
 - Activated via `npm run build:prod` or `npm run prod`.

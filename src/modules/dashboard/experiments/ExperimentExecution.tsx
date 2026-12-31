@@ -381,7 +381,7 @@ const STAGE_DEFINITIONS = [
     ],
   },
   {
-    id: "PUBMED_INTEGRATION",
+    id: "KNOWLEDGE_BASE_SERVICE",
     name: "Build Knowledge Bases",
     description: "Generates combinations, queries PubMed identifiers, extracts PubTator annotations, builds the knowledge base graph, updates aligned objects, configures Knowledge Base restriction, discovers MeSH roles, and verifies biological roles.",
     iconName: "GitBranch",

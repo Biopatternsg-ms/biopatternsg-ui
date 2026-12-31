@@ -99,36 +99,36 @@ export const deletePathwaysEndpoint = (pipelineId: string) =>
 export const PIPELINES_SEARCH_CONFIG_ENDPOINT = `${PIPELINES_ENDPOINT}/search-config`;
 export const PIPELINES_LAUNCH_ENDPOINT = `${PIPELINES_ENDPOINT}/launch`;
 
-/** Endpoint path for pubmed aligned-results. */
-export const PUBMED_ALIGNED_RESULTS_PATH = "pubmed/aligned-results";
-export const PUBMED_ALIGNED_RESULTS_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_ALIGNED_RESULTS_PATH}`;
+/** Endpoint path for knowledge-base aligned-results. */
+export const KB_ALIGNED_RESULTS_PATH = "knowledge-base/aligned-results";
+export const KB_ALIGNED_RESULTS_ENDPOINT = `${CONFIG_AND_CONTROL}/${KB_ALIGNED_RESULTS_PATH}`;
 
-/** Endpoint path for pubmed synonyms search by name. */
-export const PUBMED_SYNONYMS_BY_NAME_PATH = "pubmed/synonyms";
-export const PUBMED_SYNONYMS_BY_NAME_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_SYNONYMS_BY_NAME_PATH}`;
+/** Endpoint path for knowledge-base synonyms search by name. */
+export const KB_SYNONYMS_BY_NAME_PATH = "knowledge-base/synonyms";
+export const KB_SYNONYMS_BY_NAME_ENDPOINT = `${CONFIG_AND_CONTROL}/${KB_SYNONYMS_BY_NAME_PATH}`;
 
-/** Endpoint path for pubmed kb-events search by term. */
-export const PUBMED_KB_EVENTS_BY_TERM_PATH = "pubmed/kb-events";
-export const PUBMED_KB_EVENTS_BY_TERM_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_KB_EVENTS_BY_TERM_PATH}`;
+/** Endpoint path for knowledge-base kb-events search by term. */
+export const KB_EVENTS_BY_TERM_PATH = "knowledge-base/kb-events";
+export const KB_EVENTS_BY_TERM_ENDPOINT = `${CONFIG_AND_CONTROL}/${KB_EVENTS_BY_TERM_PATH}`;
 
-/** Endpoint path for pubmed kb-events filtered by restriction. */
-export const PUBMED_KB_EVENTS_BY_RESTRICTION_PATH = "pubmed/kb-events";
-export const PUBMED_KB_EVENTS_BY_RESTRICTION_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_KB_EVENTS_BY_RESTRICTION_PATH}`;
+/** Endpoint path for knowledge-base kb-events filtered by restriction. */
+export const KB_EVENTS_BY_RESTRICTION_PATH = "knowledge-base/kb-events";
+export const KB_EVENTS_BY_RESTRICTION_ENDPOINT = `${CONFIG_AND_CONTROL}/${KB_EVENTS_BY_RESTRICTION_PATH}`;
 
-/** Endpoint path for pubmed generate-kb. */
-export const PUBMED_GENERATE_KB_PATH = "pubmed/generate-kb";
-export const PUBMED_GENERATE_KB_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_GENERATE_KB_PATH}`;
+/** Endpoint path for knowledge-base generate-kb. */
+export const KB_GENERATE_PATH = "knowledge-base/generate-kb";
+export const KB_GENERATE_ENDPOINT = `${CONFIG_AND_CONTROL}/${KB_GENERATE_PATH}`;
 
-/** Endpoint path for pubmed knowledge base configuration (ADR-001). */
-export const PUBMED_KB_CONFIG_PATH = "pubmed/kb-config";
-export const PUBMED_KB_CONFIG_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_KB_CONFIG_PATH}`;
+/** Endpoint path for knowledge-base configuration (ADR-001). */
+export const KB_CONFIG_PATH = "knowledge-base/kb-config";
+export const KB_CONFIG_ENDPOINT = `${CONFIG_AND_CONTROL}/${KB_CONFIG_PATH}`;
 
-/** Endpoint path for pubmed automatic biological role discovery (MeSH). */
-export const PUBMED_FIND_ROLES_PATH = "pubmed/find-roles";
-export const PUBMED_FIND_ROLES_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_FIND_ROLES_PATH}`;
+/** Endpoint path for knowledge-base automatic biological role discovery (MeSH). */
+export const KB_FIND_ROLES_PATH = "knowledge-base/find-roles";
+export const KB_FIND_ROLES_ENDPOINT = `${CONFIG_AND_CONTROL}/${KB_FIND_ROLES_PATH}`;
 
-/** Endpoint paths for pubmed biological objects & role verification. */
-export const PUBMED_BIOLOGICAL_OBJECTS_PATH = "pubmed/biological-objects";
-export const PUBMED_BIOLOGICAL_OBJECTS_ENDPOINT = `${CONFIG_AND_CONTROL}/${PUBMED_BIOLOGICAL_OBJECTS_PATH}`;
-export const pubmedBiologicalObjectsResetEndpoint = (pipelineId: string) =>
-  `${CONFIG_AND_CONTROL}/${PUBMED_BIOLOGICAL_OBJECTS_PATH}/${pipelineId}/reset`;
+/** Endpoint paths for knowledge-base biological objects & role verification. */
+export const KB_BIOLOGICAL_OBJECTS_PATH = "knowledge-base/biological-objects";
+export const KB_BIOLOGICAL_OBJECTS_ENDPOINT = `${CONFIG_AND_CONTROL}/${KB_BIOLOGICAL_OBJECTS_PATH}`;
+export const kbBiologicalObjectsResetEndpoint = (pipelineId: string) =>
+  `${CONFIG_AND_CONTROL}/${KB_BIOLOGICAL_OBJECTS_PATH}/${pipelineId}/reset`;
