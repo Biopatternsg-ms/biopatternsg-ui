@@ -26,14 +26,14 @@ import {
   PIPELINES_INFERENCE_CONFIG_ENDPOINT,
   PIPELINES_SEARCH_CONFIG_ENDPOINT,
   PIPELINES_LAUNCH_ENDPOINT,
-  PUBMED_ALIGNED_RESULTS_ENDPOINT,
-  PUBMED_SYNONYMS_BY_NAME_ENDPOINT,
-  PUBMED_KB_EVENTS_BY_TERM_ENDPOINT,
-  PUBMED_KB_EVENTS_BY_RESTRICTION_ENDPOINT,
-  PUBMED_GENERATE_KB_ENDPOINT,
-  PUBMED_KB_CONFIG_ENDPOINT,
-  PUBMED_BIOLOGICAL_OBJECTS_ENDPOINT,
-  pubmedBiologicalObjectsResetEndpoint,
+  KB_ALIGNED_RESULTS_ENDPOINT,
+  KB_SYNONYMS_BY_NAME_ENDPOINT,
+  KB_EVENTS_BY_TERM_ENDPOINT,
+  KB_EVENTS_BY_RESTRICTION_ENDPOINT,
+  KB_GENERATE_ENDPOINT,
+  KB_CONFIG_ENDPOINT,
+  KB_BIOLOGICAL_OBJECTS_ENDPOINT,
+  kbBiologicalObjectsResetEndpoint,
   closingObjectsEndpoint,
   PATHWAYS_RUN_ENDPOINT,
   pathwaysGraphEndpoint,
@@ -203,15 +203,15 @@ export const experimentService = {
   },
 
   /**
-   * Saves the Knowledge Base restriction configuration in pubmed-integration.
-   * POST /pubmed/kb-config
+   * Saves the Knowledge Base restriction configuration in knowledge-base-service.
+   * POST /knowledge-base/kb-config
    * Body: { pipelineId, restrictionLevel }
    */
   async saveKbConfig(
     pipelineId: string,
     restrictionLevel: RestrictionLevel
   ): Promise<Response> {
-    return authFetch(PUBMED_KB_CONFIG_ENDPOINT, {
+    return authFetch(KB_CONFIG_ENDPOINT, {
       method: "POST",
       body: JSON.stringify({
         pipelineId,
@@ -222,11 +222,11 @@ export const experimentService = {
 
   /**
    * Retrieves the saved Knowledge Base restriction configuration for a pipeline.
-   * GET /pubmed/kb-config/{pipelineId}
+   * GET /knowledge-base/kb-config/{pipelineId}
    */
   async getKbConfigByPipelineId(pipelineId: string): Promise<KbConfig | null> {
     try {
-      const response = await authFetch(`${PUBMED_KB_CONFIG_ENDPOINT}/${pipelineId}`);
+      const response = await authFetch(`${KB_CONFIG_ENDPOINT}/${pipelineId}`);
       if (response.ok) {
         const dto: KbConfigResponseDto = await response.json();
         if (dto) {
@@ -326,11 +326,11 @@ export const experimentService = {
 
   /**
    * Re-triggers the Knowledge Base Generation step for a pipeline.
-   * POST /pubmed/generate-kb
+   * POST /knowledge-base/generate-kb
    * Body: { pipelineId }
    */
   async generateKnowledgeBase(pipelineId: string): Promise<Response> {
-    return authFetch(PUBMED_GENERATE_KB_ENDPOINT, {
+    return authFetch(KB_GENERATE_ENDPOINT, {
       method: "POST",
       body: JSON.stringify({ pipelineId }),
     });
@@ -719,11 +719,11 @@ export const experimentService = {
   },
 
   /**
-   * Fetches aligned results for a given pipelineId from pubmed-integration endpoint.
+   * Fetches aligned results for a given pipelineId from knowledge-base-service endpoint.
    */
   async getAlignedResults(pipelineId: string): Promise<AlignedResultResponse> {
     try {
-      const response = await authFetch(`${PUBMED_ALIGNED_RESULTS_ENDPOINT}/${pipelineId}`);
+      const response = await authFetch(`${KB_ALIGNED_RESULTS_ENDPOINT}/${pipelineId}`);
       if (response.ok) {
         return await response.json();
       }
@@ -747,10 +747,10 @@ export const experimentService = {
   },
 
   /**
-   * Fetches synonyms for a given pipelineId and object name from pubmed-integration endpoint.
+   * Fetches synonyms for a given pipelineId and object name from knowledge-base-service endpoint.
    */
   async getSynonymsByName(pipelineId: string, name: string): Promise<PipelineSynonymResponse> {
-    const url = `${PUBMED_SYNONYMS_BY_NAME_ENDPOINT}/${pipelineId}/by-name/${encodeURIComponent(name)}`;
+    const url = `${KB_SYNONYMS_BY_NAME_ENDPOINT}/${pipelineId}/by-name/${encodeURIComponent(name)}`;
     const response = await authFetch(url);
     if (!response.ok) {
       throw new Error(`Failed to fetch synonyms for pipeline ${pipelineId} and name ${name}`);
@@ -759,10 +759,10 @@ export const experimentService = {
   },
 
   /**
-   * Fetches kb_events for a given pipelineId and term from pubmed-integration endpoint.
+   * Fetches kb_events for a given pipelineId and term from knowledge-base-service endpoint.
    */
   async getKbEventsByTerm(pipelineId: string, term: string): Promise<KbEventResponse[]> {
-    const url = `${PUBMED_KB_EVENTS_BY_TERM_ENDPOINT}/${pipelineId}/by-term/${encodeURIComponent(term)}`;
+    const url = `${KB_EVENTS_BY_TERM_ENDPOINT}/${pipelineId}/by-term/${encodeURIComponent(term)}`;
     const response = await authFetch(url);
     if (!response.ok) {
       throw new Error(`Failed to fetch kb_events for pipeline ${pipelineId} and term ${term}`);
@@ -779,7 +779,7 @@ export const experimentService = {
     alignedObjects: string[]
   ): Promise<KbEventResponse[]> {
     try {
-      const response = await authFetch(`${PUBMED_KB_EVENTS_BY_RESTRICTION_ENDPOINT}/${pipelineId}/by-restriction`, {
+      const response = await authFetch(`${KB_EVENTS_BY_RESTRICTION_ENDPOINT}/${pipelineId}/by-restriction`, {
         method: "POST",
         body: JSON.stringify({ restrictionLevel, alignedObjects }),
       });
@@ -810,11 +810,11 @@ export const experimentService = {
 
   /**
    * Retrieves the biological objects resulting from KB restriction with meshRoles and confirmedRoles.
-   * GET /pubmed/biological-objects/{pipelineId}
+   * GET /knowledge-base/biological-objects/{pipelineId}
    */
   async getBiologicalObjects(pipelineId: string): Promise<BiologicalObjectItem[]> {
     try {
-      const response = await authFetch(`${PUBMED_BIOLOGICAL_OBJECTS_ENDPOINT}/${pipelineId}`);
+      const response = await authFetch(`${KB_BIOLOGICAL_OBJECTS_ENDPOINT}/${pipelineId}`);
       if (response.ok) {
         const dtos = await response.json();
         return Array.isArray(dtos) ? dtos.map(toBiologicalObjectDomain) : [];
@@ -893,11 +893,11 @@ export const experimentService = {
   },
 
   /**
-   * Updates confirmed biological roles for objects in kb_objects (pubmed-integration).
-   * PUT /pubmed/biological-objects/{pipelineId}
+   * Updates confirmed biological roles for objects in kb_objects (knowledge-base-service).
+   * PUT /knowledge-base/biological-objects/{pipelineId}
    */
   async updateBiologicalObjects(pipelineId: string, roles: Record<string, string[]>): Promise<Response> {
-    return authFetch(`${PUBMED_BIOLOGICAL_OBJECTS_ENDPOINT}/${pipelineId}`, {
+    return authFetch(`${KB_BIOLOGICAL_OBJECTS_ENDPOINT}/${pipelineId}`, {
       method: "PUT",
       body: JSON.stringify({ roles }),
     });
@@ -905,7 +905,7 @@ export const experimentService = {
 
   /**
    * Alias for updateBiologicalObjects (kept for backward compatibility).
-   * PUT /pubmed/biological-objects/{pipelineId}
+   * PUT /knowledge-base/biological-objects/{pipelineId}
    */
   async saveBiologicalObjectsRoles(pipelineId: string, roles: Record<string, string[]>): Promise<Response> {
     return this.updateBiologicalObjects(pipelineId, roles);
@@ -913,10 +913,10 @@ export const experimentService = {
 
   /**
    * Resets confirmed biological roles in kb_objects back to automatic MeSH roles.
-   * POST /pubmed/biological-objects/{pipelineId}/reset
+   * POST /knowledge-base/biological-objects/{pipelineId}/reset
    */
   async resetBiologicalObjectsRoles(pipelineId: string): Promise<Response> {
-    return authFetch(pubmedBiologicalObjectsResetEndpoint(pipelineId), {
+    return authFetch(kbBiologicalObjectsResetEndpoint(pipelineId), {
       method: "POST",
     });
   },
