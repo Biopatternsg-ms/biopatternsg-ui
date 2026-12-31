@@ -43,6 +43,7 @@ import { Button } from "@/components/atoms/Button";
 import { Badge } from "@/components/atoms/Badge";
 import { ManualStepHeader } from "@/components/molecules/ManualStepHeader";
 import { StepStatsBar } from "@/components/molecules/StepStatsBar";
+import { SearchableSelect } from "@/components/molecules/SearchableSelect";
 import { PathwayDetailModal } from "@/components/molecules/PathwayDetailModal";
 import { cn } from "@/lib/utils";
 import { experimentService } from "@/services/experimentService";
@@ -330,6 +331,16 @@ export const PathwayListView = () => {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [backendAvailableEndObjects, groups]);
 
+  const startObjectOptions = useMemo(
+    () => availableStartObjects.map((name) => ({ value: name, label: name })),
+    [availableStartObjects]
+  );
+
+  const endObjectOptions = useMemo(
+    () => availableEndObjects.map((name) => ({ value: name, label: name })),
+    [availableEndObjects]
+  );
+
   const pagedGroups = groups ?? [];
   const filteredGroupsCount = data?.totalGroups ?? 0;
   const totalGroupsCount = unfilteredTotalGroups ?? filteredGroupsCount;
@@ -435,127 +446,92 @@ export const PathwayListView = () => {
         />
       </div>
 
-      {/* Filter / Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface-container-low p-4 rounded-2xl border border-outline-variant/10">
-        {/* Search Input */}
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="Search by entity name (e.g. RELA, CHOLESTEROL)..."
-            className="w-full pl-9 pr-9 py-2 text-xs bg-surface-container-high rounded-xl border border-outline-variant/20 focus:outline-hidden focus:ring-2 focus:ring-primary text-on-surface placeholder:text-on-surface-variant/50 transition-all font-medium"
-          />
-          {searchTerm && (
+      {/* Filter / Search Bar (Two-Row Layout) */}
+      <div className="flex flex-col gap-3 bg-surface-container-low p-4 rounded-2xl border border-outline-variant/10">
+        {/* Row 1: Entity Search + Start/End Searchable Selects + Favorites */}
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+          {/* Search Input */}
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="Search by entity name (e.g. RELA, CHOLESTEROL)..."
+              className="w-full pl-9 pr-9 py-2 text-xs bg-surface-container-high rounded-xl border border-outline-variant/20 focus:outline-hidden focus:ring-2 focus:ring-primary text-on-surface placeholder:text-on-surface-variant/50 transition-all font-medium"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => handleSearchChange("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-on-surface-variant hover:text-on-surface rounded-full transition-colors"
+                aria-label="Clear entity search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Start + End Searchable Selects + Favorites */}
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <SearchableSelect
+              icon={CircleDot}
+              prefixLabel="Start:"
+              options={startObjectOptions}
+              value={startObjectFilter}
+              onChange={handleStartObjectChange}
+              allLabel={`All (${availableStartObjects.length})`}
+              searchPlaceholder="Search start entity..."
+              emptyMessage="No start entities match"
+              title="Filter by Start Entity"
+              clearTitle="Clear start entity filter"
+              accent="primary"
+            />
+
+            <SearchableSelect
+              icon={Target}
+              prefixLabel="End:"
+              options={endObjectOptions}
+              value={endObjectFilter}
+              onChange={handleEndObjectChange}
+              allLabel={`All (${availableEndObjects.length})`}
+              searchPlaceholder="Search end entity..."
+              emptyMessage="No end entities match"
+              title="Filter by End Entity"
+              clearTitle="Clear end entity filter"
+              accent="emerald"
+            />
+
+            {/* Favorites Filter Button */}
             <button
-              onClick={() => handleSearchChange("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-on-surface-variant hover:text-on-surface rounded-full transition-colors"
+              type="button"
+              onClick={handleToggleOnlyFavorites}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                onlyFavorites
+                  ? "bg-amber-500/15 border border-amber-500/40 text-amber-600 dark:text-amber-400 shadow-xs"
+                  : "bg-surface-container-high border border-outline-variant/15 hover:bg-surface-container-highest text-on-surface-variant"
+              }`}
+              title="Filter only favorite pathways"
             >
-              <X className="w-3.5 h-3.5" />
+              <Star
+                className={`w-3.5 h-3.5 ${
+                  onlyFavorites ? "fill-amber-500 text-amber-500" : "text-on-surface-variant"
+                }`}
+              />
+              Favorites
             </button>
-          )}
+          </div>
         </div>
 
-        {/* Filter Controls: Start + End Objects + Favorites + Length Filter Pills */}
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          {/* Start Object Filter */}
-          <div
-            className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs transition-all shrink-0",
-              startObjectFilter !== "ALL"
-                ? "bg-primary/10 border-primary/40 text-primary font-bold shadow-xs"
-                : "bg-surface-container-high border-outline-variant/15 text-on-surface-variant hover:bg-surface-container-highest"
-            )}
-          >
-            <CircleDot className={cn("w-3.5 h-3.5 shrink-0", startObjectFilter !== "ALL" ? "text-primary" : "text-on-surface-variant")} />
-            <span className="text-[11px] font-bold shrink-0">Start:</span>
-            <select
-              value={startObjectFilter}
-              onChange={(e) => handleStartObjectChange(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-on-surface focus:outline-hidden cursor-pointer max-w-[130px] sm:max-w-[160px] truncate"
-              title="Filter by Start Entity"
-            >
-              <option value="ALL" className="bg-surface-container text-on-surface">All ({availableStartObjects.length})</option>
-              {availableStartObjects.map((name) => (
-                <option key={name} value={name} className="bg-surface-container text-on-surface">
-                  {name}
-                </option>
-              ))}
-            </select>
-            {startObjectFilter !== "ALL" && (
-              <button
-                type="button"
-                onClick={() => handleStartObjectChange("ALL")}
-                className="p-0.5 text-primary hover:text-primary/70 rounded-full transition-colors ml-0.5"
-                title="Clear start entity filter"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-
-          {/* End Object Filter */}
-          <div
-            className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs transition-all shrink-0",
-              endObjectFilter !== "ALL"
-                ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 font-bold shadow-xs"
-                : "bg-surface-container-high border-outline-variant/15 text-on-surface-variant hover:bg-surface-container-highest"
-            )}
-          >
-            <Target className={cn("w-3.5 h-3.5 shrink-0", endObjectFilter !== "ALL" ? "text-emerald-500" : "text-on-surface-variant")} />
-            <span className="text-[11px] font-bold shrink-0">End:</span>
-            <select
-              value={endObjectFilter}
-              onChange={(e) => handleEndObjectChange(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-on-surface focus:outline-hidden cursor-pointer max-w-[130px] sm:max-w-[160px] truncate"
-              title="Filter by End Entity"
-            >
-              <option value="ALL" className="bg-surface-container text-on-surface">All ({availableEndObjects.length})</option>
-              {availableEndObjects.map((name) => (
-                <option key={name} value={name} className="bg-surface-container text-on-surface">
-                  {name}
-                </option>
-              ))}
-            </select>
-            {endObjectFilter !== "ALL" && (
-              <button
-                type="button"
-                onClick={() => handleEndObjectChange("ALL")}
-                className="p-0.5 text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 rounded-full transition-colors ml-0.5"
-                title="Clear end entity filter"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-
-          {/* Favorites Filter Button */}
-          <button
-            onClick={handleToggleOnlyFavorites}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
-              onlyFavorites
-                ? "bg-amber-500/15 border border-amber-500/40 text-amber-600 dark:text-amber-400 shadow-xs"
-                : "bg-surface-container-high border border-outline-variant/15 hover:bg-surface-container-highest text-on-surface-variant"
-            }`}
-            title="Filter only favorite pathways"
-          >
-            <Star
-              className={`w-3.5 h-3.5 ${
-                onlyFavorites ? "fill-amber-500 text-amber-500" : "text-on-surface-variant"
-              }`}
-            />
-            Favorites
-          </button>
-
-          {/* Length Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 sm:pb-0 shrink-0">
-            <span className="text-[11px] font-bold text-on-surface-variant mr-1 flex items-center gap-1">
+        {/* Row 2: Length Filter Pills & Reset Action */}
+        <div className="flex items-center justify-between gap-2 flex-wrap pt-2.5 border-t border-outline-variant/10">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-[11px] font-bold text-on-surface-variant mr-1 flex items-center gap-1 shrink-0">
               <SlidersHorizontal className="w-3 h-3" />
               Length:
             </span>
             <button
+              type="button"
               onClick={() => handleLengthFilterChange("ALL")}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
                 lengthFilter === "ALL"
@@ -567,6 +543,7 @@ export const PathwayListView = () => {
             </button>
             {availableLengths.map((len) => (
               <button
+                type="button"
                 key={len}
                 onClick={() => handleLengthFilterChange(len)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
